@@ -1,9 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import 'bank.dart';
 import 'guard.dart';
+import 'organiser.dart';
 import 'quiz.dart';
 import 'results.dart';
 import 'theme.dart';
@@ -55,7 +56,7 @@ class _DetailsState extends State<DetailsScreen> {
     });
     var state = await deviceState();
     if (state.problems.isEmpty) {
-      final json = await rootBundle.loadString('assets/questions.json');
+      final json = await loadBank();
       final paper = buildPaper(json, branch, regNo.text);
       await pin();
       // Wait for the student to accept Android's pinning prompt.
@@ -101,8 +102,11 @@ class _DetailsState extends State<DetailsScreen> {
     final ready = d != null && d.problems.isEmpty;
     return Scaffold(
       body: ListView(padding: EdgeInsets.zero, children: [
-        const Banner2(
-            title: 'Placement Pathfinder', subtitle: 'Aptitude round'),
+        GestureDetector(
+          onLongPress: () => openOrganiser(context),
+          child: const Banner2(
+              title: 'Placement Pathfinder', subtitle: 'Aptitude round'),
+        ),
         Padding(
           padding: const EdgeInsets.all(20),
           child:
@@ -314,8 +318,8 @@ class _QuizState extends State<QuizScreen> {
       onTap: () => setState(() => index = i),
       customBorder: const CircleBorder(),
       child: Container(
-        width: 36,
-        height: 36,
+        width: 34,
+        height: 34,
         alignment: Alignment.center,
         decoration: BoxDecoration(
             shape: BoxShape.circle,
@@ -366,7 +370,7 @@ class _QuizState extends State<QuizScreen> {
           ),
         ),
         body: ListView(padding: const EdgeInsets.all(20), children: [
-          Wrap(spacing: 8, runSpacing: 8, children: [
+          Wrap(spacing: 6, runSpacing: 8, children: [
             for (var i = 0; i < widget.paper.length; i++) dot(i)
           ]),
           const SizedBox(height: 18),
@@ -404,43 +408,82 @@ class _QuizState extends State<QuizScreen> {
 }
 
 class ResultScreen extends StatefulWidget {
-  const ResultScreen({super.key, required this.result});
+  const ResultScreen({super.key, required this.result, this.url = resultsUrl});
 
   final Result result;
+  final String url;
 
   @override
   State<ResultScreen> createState() => _ResultState();
 }
 
-class _ResultState extends State<ResultScreen> {
+class _ResultState extends State<ResultScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController glow = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 900))
+    ..repeat(reverse: true);
+  Timer? poll;
+  bool online = false;
   bool sending = false;
   String? message;
+
+  @override
+  void initState() {
+    super.initState();
+    checkInternet();
+    poll = Timer.periodic(const Duration(seconds: 1), (_) => checkInternet());
+  }
+
+  @override
+  void dispose() {
+    poll?.cancel();
+    glow.dispose();
+    super.dispose();
+  }
+
+  Future<void> checkInternet() async {
+    final s = await deviceState();
+    if (mounted) setState(() => online = s.online);
+  }
 
   Future<void> send() async {
     setState(() {
       sending = true;
       message = null;
     });
-    final ok = await sendResult(widget.result);
+    final ok = await sendResult(widget.result, url: widget.url);
     if (ok) {
       widget.result.sent = true;
       await saveResult(widget.result);
     }
     if (!mounted) return;
+    if (ok) {
+      Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const ThankYouScreen()),
+          (_) => false);
+      return;
+    }
     setState(() {
       sending = false;
-      message = ok ? null : 'Not sent. Check the internet and try again.';
+      message = 'Not sent. Check the internet and try again.';
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final r = widget.result;
+    final setUp = widget.url.isNotEmpty;
+    final enabled = setUp && online && !sending;
+    final hint = !setUp
+        ? 'Result upload is not set up in this build.'
+        : online
+            ? 'You are online. Send your result now.'
+            : 'Turn airplane mode off and connect to the internet to send.';
     return PopScope(
       canPop: false,
       child: Scaffold(
         body: ListView(padding: EdgeInsets.zero, children: [
-          Banner2(title: 'Quiz finished', subtitle: r.reason),
+          Banner2(title: 'Quiz completed', subtitle: r.reason),
           Padding(
             padding: const EdgeInsets.all(20),
             child: Column(children: [
@@ -457,42 +500,77 @@ class _ResultState extends State<ResultScreen> {
                   Text('Warnings: ${r.strikes}'),
                 ]),
               ),
+              const SizedBox(height: 20),
+              Text(hint, textAlign: TextAlign.center),
               const SizedBox(height: 16),
-              if (resultsUrl.isEmpty)
-                const Text('Result upload is not set up in this build.')
-              else if (r.sent) ...[
-                const Icon(Icons.cloud_done, color: green, size: 48),
-                const Text('Result sent'),
-                TextButton(
-                    onPressed: () => Navigator.of(context).pushReplacement(
-                        MaterialPageRoute(
-                            builder: (_) => const DetailsScreen())),
-                    child: const Text('Done')),
-              ] else ...[
-                const Text(
-                    'Turn airplane mode off, connect to the internet, then '
-                    'send. Keep this screen until it says sent.',
-                    textAlign: TextAlign.center),
-                const SizedBox(height: 12),
-                SizedBox(
+              AnimatedBuilder(
+                animation: glow,
+                builder: (context, child) => Container(
                   width: double.infinity,
-                  child: FilledButton.icon(
-                      onPressed: sending ? null : send,
-                      icon: const Icon(Icons.cloud_upload),
-                      label: Text(sending ? 'Sending…' : 'Send result')),
-                ),
-                if (message != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Text(message!,
-                        style: TextStyle(
-                            color: Theme.of(context).colorScheme.error)),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: [
+                      if (enabled)
+                        BoxShadow(
+                            color: amber.withAlpha(120 + (glow.value * 135).round()),
+                            blurRadius: 8 + glow.value * 20,
+                            spreadRadius: 1 + glow.value * 3),
+                    ],
                   ),
-              ],
+                  child: child,
+                ),
+                child: FilledButton.icon(
+                    onPressed: enabled ? send : null,
+                    icon: const Icon(Icons.cloud_upload),
+                    label: Text(sending ? 'Sending…' : 'Send result')),
+              ),
+              if (message != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(message!,
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.error)),
+                ),
             ]),
           ),
         ]),
       ),
     );
   }
+}
+
+class ThankYouScreen extends StatelessWidget {
+  const ThankYouScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+        canPop: false,
+        child: Scaffold(
+          backgroundColor: navy,
+          body: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onLongPress: () => openOrganiser(context),
+            child: const Center(
+              child: Padding(
+                padding: EdgeInsets.all(32),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.verified, color: amber, size: 88),
+                  SizedBox(height: 24),
+                  Text('Thank you',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 34,
+                          fontWeight: FontWeight.w800)),
+                  SizedBox(height: 12),
+                  Text(
+                      'Your result has been submitted. The aptitude round is '
+                      'complete. All the best for your placements.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white70, fontSize: 16)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
 }

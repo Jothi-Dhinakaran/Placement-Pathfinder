@@ -60,6 +60,8 @@ Future<void> saveResult(Result r) =>
 
 Future<String?> loadResult() => _channel.invokeMethod<String>('load');
 
+Future<void> clearResult() => _channel.invokeMethod('clearResult');
+
 /// Returns true only when the sheet script answers OK.
 Future<bool> sendResult(Result r, {String url = resultsUrl}) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);

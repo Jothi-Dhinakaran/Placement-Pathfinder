@@ -13,10 +13,16 @@ Future<void> main() async {
   final pending = saved == null
       ? null
       : Result.fromJson(jsonDecode(saved) as Map<String, dynamic>);
-  runApp(PathfinderApp(
-      home: pending != null && !pending.sent && resultsUrl.isNotEmpty
-          ? ResultScreen(result: pending)
-          : const DetailsScreen()));
+  // A sent attempt stays finished; an unsent one comes back to be sent.
+  final Widget home;
+  if (pending != null && pending.sent) {
+    home = const ThankYouScreen();
+  } else if (pending != null && resultsUrl.isNotEmpty) {
+    home = ResultScreen(result: pending);
+  } else {
+    home = const DetailsScreen();
+  }
+  runApp(PathfinderApp(home: home));
 }
 
 class PathfinderApp extends StatelessWidget {

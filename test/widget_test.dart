@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:placement_pathfinder/bank.dart';
 import 'package:placement_pathfinder/quiz.dart';
 
 void main() {
@@ -16,6 +17,16 @@ void main() {
     List<String> paper() =>
         buildPaper(json, 'MECH', '21me007').map((q) => q.text).toList();
     expect(paper(), paper());
+  });
+
+  test('the sample CSV imports', () {
+    final bank = bankFromCsv(File('data/questions.csv').readAsStringSync());
+    expect(buildPaper(bank, 'PROD', 'x').length, commonCount + branchCount);
+  });
+
+  test('quoted commas are kept, bad files are refused', () {
+    expect(parseCsv('a,"b, ""c""",d').single, ['a', 'b, "c"', 'd']);
+    expect(() => bankFromCsv('wrong,header'), throwsFormatException);
   });
 
   test('score counts correct answers only', () {

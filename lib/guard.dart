@@ -10,9 +10,10 @@ class DeviceState {
         pinned = m['pinned'] as bool,
         focusLosses = m['focusLosses'] as int,
         pauses = m['pauses'] as int,
+        online = m['online'] as bool,
         now = m['now'] as int;
 
-  final bool airplane, wifi, bluetooth, multiWindow, pinned;
+  final bool airplane, wifi, bluetooth, multiWindow, pinned, online;
   final int focusLosses, pauses, now;
 
   List<String> get problems => [

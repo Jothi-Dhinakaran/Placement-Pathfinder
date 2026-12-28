@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:placement_pathfinder/main.dart';
+import 'package:placement_pathfinder/organiser.dart';
 import 'package:placement_pathfinder/quiz.dart';
 import 'package:placement_pathfinder/results.dart';
 import 'package:placement_pathfinder/screens.dart';
@@ -28,7 +29,10 @@ void main() {
     'start': const DetailsScreen(),
     'quiz': QuizScreen(
         name: 'Asha', regNo: '21ME007', branch: 'MECH', paper: paper),
+    'thankyou': const ThankYouScreen(),
+    'organiser': const OrganiserScreen(),
     'result': ResultScreen(
+        url: 'https://example.invalid',
         result: Result(
             attemptId: 'x',
             name: 'Asha',
@@ -58,11 +62,16 @@ void main() {
                   'pinned': true,
                   'focusLosses': 0,
                   'pauses': 0,
+                  'online': true,
                   'now': 0,
                 }
               : null);
       await tester.pumpWidget(PathfinderApp(home: entry.value));
-      await tester.pump(const Duration(seconds: 2));
+      for (var i = 0; i < 4; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await tester.pump(const Duration(milliseconds: 500));
+      }
       await expectLater(find.byType(MaterialApp),
           matchesGoldenFile('out/${entry.key}.png'));
       await tester.pumpWidget(const SizedBox());

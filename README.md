@@ -18,6 +18,11 @@ GitHub builds it on every push to `main`: **Actions → Build sample APK → lat
 
 The quiz itself stays offline. Afterwards the student turns the internet on and taps **Send result**. Anyone who extracts the URL from the APK could post fake rows, so cross-check against the attendance list.
 
+## Import questions in the app
+Long-press the top banner, enter the organiser PIN (default `2468`; set the `ORGANISER_PIN` repository secret to change it), then **Import questions (CSV)**. Use `data/questions.csv` as the template: at least 5 `COMMON` and 3 per branch. The file contains the answers, so import it on the phones yourself and delete the copy afterwards.
+
+After a result is sent the phone stays on the thank-you screen. Long-press it and use **Reset attempt on this phone**.
+
 ## Change questions
 Edit `data/questions.csv` (answer is A to D) and push. To check locally: `python3 tools/build_questions.py`. Counts and timing are in `lib/quiz.dart`.
 

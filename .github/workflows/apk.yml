@@ -23,7 +23,7 @@ jobs:
         run: |
           flutter create --platforms=android --org com.sarc --project-name placement_pathfinder .
           cp android_overlay/MainActivity.kt android/app/src/main/kotlin/com/sarc/placement_pathfinder/MainActivity.kt
-          sed -i 's|<application|<uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS"/>\n    <uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+          sed -i 's|<application|<uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS"/>\n    <uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <application|' android/app/src/main/AndroidManifest.xml
           sed -i 's|<activity|<activity android:resizeableActivity="false"|' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
       - run: flutter test
@@ -35,9 +35,10 @@ jobs:
           git add .
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screen previews"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" screenshots
-      - run: flutter build apk --release --dart-define=RESULTS_URL="$RESULTS_URL"
+      - run: flutter build apk --release --dart-define=RESULTS_URL="$RESULTS_URL" --dart-define=ORGANISER_PIN="${ORGANISER_PIN:-2468}"
         env:
           RESULTS_URL: ${{ vars.RESULTS_URL }}
+          ORGANISER_PIN: ${{ secrets.ORGANISER_PIN }}
       - uses: actions/upload-artifact@v4
         with:
           name: placement-pathfinder-apk

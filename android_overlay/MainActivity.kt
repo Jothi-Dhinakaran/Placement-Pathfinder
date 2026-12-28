@@ -2,6 +2,9 @@ package com.sarc.placement_pathfinder
 
 import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -14,6 +17,27 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var focusLosses = 0
     private var pauses = 0
+    private var picking: MethodChannel.Result? = null
+
+    private fun isOnline(): Boolean {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
+
+    // Returns the text of the file chosen in Android's file picker.
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != 7) return super.onActivityResult(requestCode, resultCode, data)
+        val reply = picking ?: return
+        picking = null
+        val uri = data?.data ?: return reply.success(null)
+        try {
+            val text = contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }
+            reply.success(text)
+        } catch (e: Exception) {
+            reply.error("read", "Could not read the file", null)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,6 +76,7 @@ class MainActivity : FlutterActivity() {
                             "pinned" to pinned,
                             "focusLosses" to focusLosses,
                             "pauses" to pauses,
+                            "online" to isOnline(),
                             "now" to SystemClock.elapsedRealtime()
                         )
                     )
@@ -63,6 +88,26 @@ class MainActivity : FlutterActivity() {
                     "load" -> result.success(
                         getPreferences(Context.MODE_PRIVATE).getString("result", null)
                     )
+                    "pickFile" -> {
+                        picking = result
+                        startActivityForResult(
+                            Intent(Intent.ACTION_OPEN_DOCUMENT)
+                                .addCategory(Intent.CATEGORY_OPENABLE)
+                                .setType("*/*"), 7
+                        )
+                    }
+                    "saveBank" -> {
+                        getPreferences(Context.MODE_PRIVATE).edit()
+                            .putString("bank", call.arguments as String?).commit()
+                        result.success(null)
+                    }
+                    "loadBank" -> result.success(
+                        getPreferences(Context.MODE_PRIVATE).getString("bank", null)
+                    )
+                    "clearResult" -> {
+                        getPreferences(Context.MODE_PRIVATE).edit().remove("result").commit()
+                        result.success(null)
+                    }
                     "pin" -> { startLockTask(); result.success(null) }
                     "unpin" -> { if (pinned) stopLockTask(); result.success(null) }
                     else -> result.notImplemented()
