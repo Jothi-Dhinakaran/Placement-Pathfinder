@@ -1,0 +1,21 @@
+id,branch,topic,question,option_a,option_b,option_c,option_d,answer
+COMMON-001,COMMON,Quant,A train 120 m long passes a pole in 6 seconds. Its speed in km/h is,60,72,20,90,B
+COMMON-002,COMMON,Quant,What is 15% of 240?,36,24,32,48,A
+COMMON-003,COMMON,Quant,A can finish a job in 10 days and B in 15 days. Together they take,5 days,8 days,12.5 days,6 days,D
+COMMON-004,COMMON,Reasoning,"Find the next number: 2, 6, 12, 20, 30, ?",36,40,42,44,C
+COMMON-005,COMMON,Reasoning,"If CAT is coded as DBU, how is DOG coded?",CNF,EPH,EOH,FQI,B
+CSE-001,CSE,Data structures,"Which structure follows first in, first out?",Queue,Stack,Tree,Graph,A
+CSE-002,CSE,Algorithms,Worst-case time of binary search on n sorted items,O(n),O(n log n),O(1),O(log n),D
+CSE-003,CSE,DBMS,Which SQL clause filters groups?,WHERE,ORDER BY,HAVING,DISTINCT,C
+ECE-001,ECE,Digital,Which gate is a universal gate?,AND,NAND,OR,XOR,B
+ECE-002,ECE,Signals,Minimum sampling rate for a 4 kHz band-limited signal,8 kHz,4 kHz,2 kHz,16 kHz,A
+ECE-003,ECE,Devices,A Zener diode is mainly used for,Amplification,Oscillation,Light emission,Voltage regulation,D
+EEE-001,EEE,Circuits,Two 10 ohm resistors in parallel give,20 ohm,10 ohm,5 ohm,100 ohm,C
+EEE-002,EEE,Machines,A transformer works on the principle of,Electrostatic induction,Mutual induction,Photoelectric effect,Thermionic emission,B
+EEE-003,EEE,Power,The SI unit of reactive power is,VAR,Watt,VA,Joule,A
+MECH-001,MECH,Thermodynamics,Which law introduces entropy?,Zeroth law,First law,Third law,Second law,D
+MECH-002,MECH,Materials,Stress divided by strain within the elastic limit is,Poisson's ratio,Yield strength,Young's modulus,Toughness,C
+MECH-003,MECH,Fluids,The unit of dynamic viscosity is,m2/s,Pa s,N/m,Pa/s,B
+PROD-001,PROD,Manufacturing,Which process joins metals using a filler below 450 degrees C?,Soldering,Brazing,Arc welding,Forging,A
+PROD-002,PROD,Metrology,A vernier caliper is used to measure,Temperature,Pressure,Torque,Length,D
+PROD-003,PROD,Operations,"In inventory control, EOQ stands for",Estimated output quality,Effective order queue,Economic order quantity,Economic output quota,C

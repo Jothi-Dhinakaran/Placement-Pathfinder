@@ -1,0 +1,32 @@
+name: Build sample APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Build question bank
+        run: python3 tools/build_questions.py
+      - name: Generate Android project
+        run: |
+          flutter create --platforms=android --org com.sarc --project-name placement_pathfinder .
+          cp android_overlay/MainActivity.kt android/app/src/main/kotlin/com/sarc/placement_pathfinder/MainActivity.kt
+          sed -i 's|<application|<uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+          sed -i 's|<activity|<activity android:resizeableActivity="false"|' android/app/src/main/AndroidManifest.xml
+      - run: flutter pub get
+      - run: flutter test
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: placement-pathfinder-apk
+          path: build/app/outputs/flutter-apk/app-release.apk

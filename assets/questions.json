@@ -1,0 +1,242 @@
+[
+ {
+  "id": "COMMON-001",
+  "branch": "COMMON",
+  "question": "A train 120 m long passes a pole in 6 seconds. Its speed in km/h is",
+  "options": [
+   "60",
+   "72",
+   "20",
+   "90"
+  ],
+  "answer": 1
+ },
+ {
+  "id": "COMMON-002",
+  "branch": "COMMON",
+  "question": "What is 15% of 240?",
+  "options": [
+   "36",
+   "24",
+   "32",
+   "48"
+  ],
+  "answer": 0
+ },
+ {
+  "id": "COMMON-003",
+  "branch": "COMMON",
+  "question": "A can finish a job in 10 days and B in 15 days. Together they take",
+  "options": [
+   "5 days",
+   "8 days",
+   "12.5 days",
+   "6 days"
+  ],
+  "answer": 3
+ },
+ {
+  "id": "COMMON-004",
+  "branch": "COMMON",
+  "question": "Find the next number: 2, 6, 12, 20, 30, ?",
+  "options": [
+   "36",
+   "40",
+   "42",
+   "44"
+  ],
+  "answer": 2
+ },
+ {
+  "id": "COMMON-005",
+  "branch": "COMMON",
+  "question": "If CAT is coded as DBU, how is DOG coded?",
+  "options": [
+   "CNF",
+   "EPH",
+   "EOH",
+   "FQI"
+  ],
+  "answer": 1
+ },
+ {
+  "id": "CSE-001",
+  "branch": "CSE",
+  "question": "Which structure follows first in, first out?",
+  "options": [
+   "Queue",
+   "Stack",
+   "Tree",
+   "Graph"
+  ],
+  "answer": 0
+ },
+ {
+  "id": "CSE-002",
+  "branch": "CSE",
+  "question": "Worst-case time of binary search on n sorted items",
+  "options": [
+   "O(n)",
+   "O(n log n)",
+   "O(1)",
+   "O(log n)"
+  ],
+  "answer": 3
+ },
+ {
+  "id": "CSE-003",
+  "branch": "CSE",
+  "question": "Which SQL clause filters groups?",
+  "options": [
+   "WHERE",
+   "ORDER BY",
+   "HAVING",
+   "DISTINCT"
+  ],
+  "answer": 2
+ },
+ {
+  "id": "ECE-001",
+  "branch": "ECE",
+  "question": "Which gate is a universal gate?",
+  "options": [
+   "AND",
+   "NAND",
+   "OR",
+   "XOR"
+  ],
+  "answer": 1
+ },
+ {
+  "id": "ECE-002",
+  "branch": "ECE",
+  "question": "Minimum sampling rate for a 4 kHz band-limited signal",
+  "options": [
+   "8 kHz",
+   "4 kHz",
+   "2 kHz",
+   "16 kHz"
+  ],
+  "answer": 0
+ },
+ {
+  "id": "ECE-003",
+  "branch": "ECE",
+  "question": "A Zener diode is mainly used for",
+  "options": [
+   "Amplification",
+   "Oscillation",
+   "Light emission",
+   "Voltage regulation"
+  ],
+  "answer": 3
+ },
+ {
+  "id": "EEE-001",
+  "branch": "EEE",
+  "question": "Two 10 ohm resistors in parallel give",
+  "options": [
+   "20 ohm",
+   "10 ohm",
+   "5 ohm",
+   "100 ohm"
+  ],
+  "answer": 2
+ },
+ {
+  "id": "EEE-002",
+  "branch": "EEE",
+  "question": "A transformer works on the principle of",
+  "options": [
+   "Electrostatic induction",
+   "Mutual induction",
+   "Photoelectric effect",
+   "Thermionic emission"
+  ],
+  "answer": 1
+ },
+ {
+  "id": "EEE-003",
+  "branch": "EEE",
+  "question": "The SI unit of reactive power is",
+  "options": [
+   "VAR",
+   "Watt",
+   "VA",
+   "Joule"
+  ],
+  "answer": 0
+ },
+ {
+  "id": "MECH-001",
+  "branch": "MECH",
+  "question": "Which law introduces entropy?",
+  "options": [
+   "Zeroth law",
+   "First law",
+   "Third law",
+   "Second law"
+  ],
+  "answer": 3
+ },
+ {
+  "id": "MECH-002",
+  "branch": "MECH",
+  "question": "Stress divided by strain within the elastic limit is",
+  "options": [
+   "Poisson's ratio",
+   "Yield strength",
+   "Young's modulus",
+   "Toughness"
+  ],
+  "answer": 2
+ },
+ {
+  "id": "MECH-003",
+  "branch": "MECH",
+  "question": "The unit of dynamic viscosity is",
+  "options": [
+   "m2/s",
+   "Pa s",
+   "N/m",
+   "Pa/s"
+  ],
+  "answer": 1
+ },
+ {
+  "id": "PROD-001",
+  "branch": "PROD",
+  "question": "Which process joins metals using a filler below 450 degrees C?",
+  "options": [
+   "Soldering",
+   "Brazing",
+   "Arc welding",
+   "Forging"
+  ],
+  "answer": 0
+ },
+ {
+  "id": "PROD-002",
+  "branch": "PROD",
+  "question": "A vernier caliper is used to measure",
+  "options": [
+   "Temperature",
+   "Pressure",
+   "Torque",
+   "Length"
+  ],
+  "answer": 3
+ },
+ {
+  "id": "PROD-003",
+  "branch": "PROD",
+  "question": "In inventory control, EOQ stands for",
+  "options": [
+   "Estimated output quality",
+   "Effective order queue",
+   "Economic order quantity",
+   "Economic output quota"
+  ],
+  "answer": 2
+ }
+]
