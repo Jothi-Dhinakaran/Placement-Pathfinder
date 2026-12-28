@@ -4,3 +4,4 @@ android/
 .flutter-plugins*
 *.iml
 .idea/
+tool_screens/out/

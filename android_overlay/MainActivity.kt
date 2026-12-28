@@ -55,6 +55,14 @@ class MainActivity : FlutterActivity() {
                             "now" to SystemClock.elapsedRealtime()
                         )
                     )
+                    "save" -> {
+                        getPreferences(Context.MODE_PRIVATE).edit()
+                            .putString("result", call.arguments as String).commit()
+                        result.success(null)
+                    }
+                    "load" -> result.success(
+                        getPreferences(Context.MODE_PRIVATE).getString("result", null)
+                    )
                     "pin" -> { startLockTask(); result.success(null) }
                     "unpin" -> { if (pinned) stopLockTask(); result.success(null) }
                     else -> result.notImplemented()

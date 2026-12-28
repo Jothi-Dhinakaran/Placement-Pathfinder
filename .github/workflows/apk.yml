@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -21,11 +23,21 @@ jobs:
         run: |
           flutter create --platforms=android --org com.sarc --project-name placement_pathfinder .
           cp android_overlay/MainActivity.kt android/app/src/main/kotlin/com/sarc/placement_pathfinder/MainActivity.kt
-          sed -i 's|<application|<uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+          sed -i 's|<application|<uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS"/>\n    <uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
           sed -i 's|<activity|<activity android:resizeableActivity="false"|' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
       - run: flutter test
-      - run: flutter build apk --release
+      - name: Save screen previews to the "screenshots" branch
+        run: |
+          flutter test --update-goldens tool_screens/screens_test.dart
+          cd tool_screens/out
+          git init -q -b screenshots
+          git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screen previews"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" screenshots
+      - run: flutter build apk --release --dart-define=RESULTS_URL="$RESULTS_URL"
+        env:
+          RESULTS_URL: ${{ vars.RESULTS_URL }}
       - uses: actions/upload-artifact@v4
         with:
           name: placement-pathfinder-apk

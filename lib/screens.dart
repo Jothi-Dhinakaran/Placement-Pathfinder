@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 
 import 'guard.dart';
 import 'quiz.dart';
+import 'results.dart';
+import 'theme.dart';
 
 class DetailsScreen extends StatefulWidget {
   const DetailsScreen({super.key});
@@ -17,15 +19,40 @@ class _DetailsState extends State<DetailsScreen> {
   final name = TextEditingController();
   final regNo = TextEditingController();
   String branch = branches.first;
-  List<String> problems = const [];
+  String? error;
+  DeviceState? device;
+  Timer? poll;
   bool starting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    refresh();
+    poll = Timer.periodic(const Duration(seconds: 1), (_) => refresh());
+  }
+
+  @override
+  void dispose() {
+    poll?.cancel();
+    name.dispose();
+    regNo.dispose();
+    super.dispose();
+  }
+
+  Future<void> refresh() async {
+    final s = await deviceState();
+    if (mounted) setState(() => device = s);
+  }
 
   Future<void> start() async {
     if (name.text.trim().isEmpty || regNo.text.trim().isEmpty) {
-      setState(() => problems = const ['Enter your name and register number']);
+      setState(() => error = 'Enter your name and register number');
       return;
     }
-    setState(() => starting = true);
+    setState(() {
+      starting = true;
+      error = null;
+    });
     var state = await deviceState();
     if (state.problems.isEmpty) {
       final json = await rootBundle.loadString('assets/questions.json');
@@ -52,47 +79,91 @@ class _DetailsState extends State<DetailsScreen> {
     if (!mounted) return;
     setState(() {
       starting = false;
-      problems = state.problems.isEmpty
-          ? const ['Screen pinning is required to start']
-          : state.problems;
+      error = state.problems.isEmpty
+          ? 'Screen pinning is required to start'
+          : state.problems.first;
     });
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Placement Pathfinder')),
-        body: ListView(padding: const EdgeInsets.all(20), children: [
-          TextField(
-              controller: name,
-              decoration: const InputDecoration(labelText: 'Name')),
-          TextField(
-              controller: regNo,
-              decoration: const InputDecoration(labelText: 'Register number')),
-          DropdownButtonFormField<String>(
-            value: branch,
-            decoration: const InputDecoration(labelText: 'Branch'),
-            items: [
-              for (final b in branches)
-                DropdownMenuItem(value: b, child: Text(b))
-            ],
-            onChanged: (b) => branch = b!,
-          ),
-          const SizedBox(height: 20),
-          const Text(
-              'Before starting: airplane mode on, Wi-Fi and Bluetooth off, '
-              'Circle to Search off. Leaving the app or unpinning ends the quiz.'),
-          for (final p in problems)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(p,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            ),
-          const SizedBox(height: 20),
-          FilledButton(
-              onPressed: starting ? null : start,
-              child: const Text('Start quiz')),
+  Widget checkRow(String label, bool ok) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(children: [
+          Icon(ok ? Icons.check_circle : Icons.cancel,
+              color: ok ? green : Theme.of(context).colorScheme.error),
+          const SizedBox(width: 10),
+          Expanded(child: Text(label)),
         ]),
       );
+
+  @override
+  Widget build(BuildContext context) {
+    final d = device;
+    final ready = d != null && d.problems.isEmpty;
+    return Scaffold(
+      body: ListView(padding: EdgeInsets.zero, children: [
+        const Banner2(
+            title: 'Placement Pathfinder', subtitle: 'Aptitude round'),
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            TextField(
+                controller: name,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                    labelText: 'Name',
+                    prefixIcon: Icon(Icons.person_outline))),
+            const SizedBox(height: 14),
+            TextField(
+                controller: regNo,
+                textCapitalization: TextCapitalization.characters,
+                decoration: const InputDecoration(
+                    labelText: 'Register number',
+                    prefixIcon: Icon(Icons.badge_outlined))),
+            const SizedBox(height: 18),
+            const Text('Branch',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, children: [
+              for (final b in branches)
+                ChoiceChip(
+                    label: Text(b),
+                    selected: branch == b,
+                    onSelected: (_) => setState(() => branch = b)),
+            ]),
+            const SizedBox(height: 18),
+            Panel(
+              child: Column(children: [
+                checkRow('Airplane mode on', d?.airplane ?? false),
+                checkRow('Wi-Fi off', d != null && !d.wifi),
+                checkRow('Bluetooth off', d != null && !d.bluetooth),
+                checkRow('Full screen, no split view',
+                    d != null && !d.multiWindow),
+              ]),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+                'Turn Circle to Search off. Leaving the app or unpinning '
+                'ends the quiz.'),
+            if (error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(error!,
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.error)),
+              ),
+            const SizedBox(height: 18),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                  onPressed: ready && !starting ? start : null,
+                  child: Text(ready ? 'Start quiz' : 'Complete the checks')),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
 }
 
 class QuizScreen extends StatefulWidget {
@@ -160,16 +231,28 @@ class _QuizState extends State<QuizScreen> {
     if (done) return;
     done = true;
     timer?.cancel();
+    final result = Result(
+      attemptId: '${widget.regNo}-'
+          '${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}',
+      name: widget.name,
+      regNo: widget.regNo,
+      branch: widget.branch,
+      marks: score(widget.paper, answers),
+      total: widget.paper.length,
+      strikes: strikes,
+      reason: reason,
+      seconds: ((durationMs - remaining) / 1000).round(),
+      // Original option letter per question, in the order shown.
+      answers: [
+        for (var i = 0; i < widget.paper.length; i++)
+          answers[i] == null ? '-' : 'ABCD'[answers[i]!]
+      ].join(),
+    );
+    await saveResult(result);
     await unpin();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(
-            builder: (_) => ResultScreen(
-                who: '${widget.name} · ${widget.regNo} · ${widget.branch}',
-                reason: reason,
-                marks: score(widget.paper, answers),
-                total: widget.paper.length,
-                strikes: strikes)),
+        MaterialPageRoute(builder: (_) => ResultScreen(result: result)),
         (_) => false);
   }
 
@@ -193,6 +276,59 @@ class _QuizState extends State<QuizScreen> {
     if (yes == true) await finish('Submitted');
   }
 
+  Widget option(int shown, int original, String text) {
+    final picked = answers[index] == original;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Material(
+        color: picked ? const Color(0xFFE5EBFF) : Colors.white,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(
+                color: picked ? blue : const Color(0xFFE3E7F2),
+                width: picked ? 2 : 1)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => setState(() => answers[index] = original),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(children: [
+              CircleAvatar(
+                  radius: 16,
+                  backgroundColor: picked ? blue : paper,
+                  foregroundColor: picked ? Colors.white : navy,
+                  child: Text('ABCD'[shown])),
+              const SizedBox(width: 14),
+              Expanded(
+                  child: Text(text, style: const TextStyle(fontSize: 16))),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget dot(int i) {
+    final answered = answers.containsKey(i);
+    return InkWell(
+      onTap: () => setState(() => index = i),
+      customBorder: const CircleBorder(),
+      child: Container(
+        width: 36,
+        height: 36,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: answered ? green : Colors.white,
+            border: Border.all(
+                color: i == index ? blue : const Color(0xFFD9DEEC),
+                width: i == index ? 3 : 1)),
+        child: Text('${i + 1}',
+            style: TextStyle(color: answered ? Colors.white : navy)),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final q = widget.paper[index];
@@ -203,39 +339,62 @@ class _QuizState extends State<QuizScreen> {
       canPop: false,
       child: Scaffold(
         appBar: AppBar(
-            automaticallyImplyLeading: false,
-            title: Text('Question ${index + 1} of ${widget.paper.length}'),
-            actions: [
-              Padding(
-                  padding: const EdgeInsets.only(right: 16),
-                  child: Center(child: Text(clock)))
-            ]),
-        body: ListView(padding: const EdgeInsets.all(20), children: [
-          Text(q.text, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 12),
-          for (final o in q.order)
-            RadioListTile<int>(
-              title: Text(q.options[o]),
-              value: o,
-              groupValue: answers[index],
-              onChanged: (v) => setState(() => answers[index] = v!),
+          automaticallyImplyLeading: false,
+          backgroundColor: navy,
+          foregroundColor: Colors.white,
+          title: Text('Question ${index + 1} of ${widget.paper.length}',
+              style: const TextStyle(fontSize: 18)),
+          actions: [
+            Container(
+              margin: const EdgeInsets.only(right: 16),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                  color: seconds <= 60 ? Colors.redAccent : amber,
+                  borderRadius: BorderRadius.circular(20)),
+              child: Text(clock,
+                  style: const TextStyle(
+                      color: navy, fontWeight: FontWeight.w800)),
             ),
+          ],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(4),
+            child: LinearProgressIndicator(
+                value: answers.length / widget.paper.length,
+                color: amber,
+                backgroundColor: Colors.white24),
+          ),
+        ),
+        body: ListView(padding: const EdgeInsets.all(20), children: [
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (var i = 0; i < widget.paper.length; i++) dot(i)
+          ]),
+          const SizedBox(height: 18),
+          Panel(
+              child: Text(q.text,
+                  style: const TextStyle(
+                      fontSize: 19, fontWeight: FontWeight.w600))),
+          for (var i = 0; i < q.order.length; i++)
+            option(i, q.order[i], q.options[q.order[i]]),
         ]),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(children: [
-              TextButton(
-                  onPressed: index == 0 ? null : () => setState(() => index--),
-                  child: const Text('Previous')),
-              const Spacer(),
-              if (!last)
-                TextButton(
-                    onPressed: () => setState(() => index++),
-                    child: const Text('Next')),
-              const SizedBox(width: 8),
-              FilledButton(
-                  onPressed: confirmSubmit, child: const Text('Submit')),
+              Expanded(
+                child: OutlinedButton(
+                    onPressed:
+                        index == 0 ? null : () => setState(() => index--),
+                    child: const Text('Previous')),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                    onPressed: last
+                        ? confirmSubmit
+                        : () => setState(() => index++),
+                    child: Text(last ? 'Submit' : 'Next')),
+              ),
             ]),
           ),
         ),
@@ -244,33 +403,96 @@ class _QuizState extends State<QuizScreen> {
   }
 }
 
-class ResultScreen extends StatelessWidget {
-  const ResultScreen(
-      {super.key,
-      required this.who,
-      required this.reason,
-      required this.marks,
-      required this.total,
-      required this.strikes});
+class ResultScreen extends StatefulWidget {
+  const ResultScreen({super.key, required this.result});
 
-  final String who, reason;
-  final int marks, total, strikes;
+  final Result result;
 
   @override
-  Widget build(BuildContext context) => PopScope(
-        canPop: false,
-        child: Scaffold(
-          body: Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(who),
+  State<ResultScreen> createState() => _ResultState();
+}
+
+class _ResultState extends State<ResultScreen> {
+  bool sending = false;
+  String? message;
+
+  Future<void> send() async {
+    setState(() {
+      sending = true;
+      message = null;
+    });
+    final ok = await sendResult(widget.result);
+    if (ok) {
+      widget.result.sent = true;
+      await saveResult(widget.result);
+    }
+    if (!mounted) return;
+    setState(() {
+      sending = false;
+      message = ok ? null : 'Not sent. Check the internet and try again.';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.result;
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        body: ListView(padding: EdgeInsets.zero, children: [
+          Banner2(title: 'Quiz finished', subtitle: r.reason),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(children: [
+              Panel(
+                child: Column(children: [
+                  Text('${r.marks} / ${r.total}',
+                      style: const TextStyle(
+                          fontSize: 56,
+                          fontWeight: FontWeight.w800,
+                          color: blue)),
+                  Text(r.name,
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text('${r.regNo} · ${r.branch}'),
+                  Text('Warnings: ${r.strikes}'),
+                ]),
+              ),
               const SizedBox(height: 16),
-              Text('$marks / $total',
-                  style: Theme.of(context).textTheme.displayMedium),
-              const SizedBox(height: 16),
-              Text('Ended: $reason'),
-              Text('Warnings: $strikes'),
+              if (resultsUrl.isEmpty)
+                const Text('Result upload is not set up in this build.')
+              else if (r.sent) ...[
+                const Icon(Icons.cloud_done, color: green, size: 48),
+                const Text('Result sent'),
+                TextButton(
+                    onPressed: () => Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(
+                            builder: (_) => const DetailsScreen())),
+                    child: const Text('Done')),
+              ] else ...[
+                const Text(
+                    'Turn airplane mode off, connect to the internet, then '
+                    'send. Keep this screen until it says sent.',
+                    textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                      onPressed: sending ? null : send,
+                      icon: const Icon(Icons.cloud_upload),
+                      label: Text(sending ? 'Sending…' : 'Send result')),
+                ),
+                if (message != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text(message!,
+                        style: TextStyle(
+                            color: Theme.of(context).colorScheme.error)),
+                  ),
+              ],
             ]),
           ),
-        ),
-      );
+        ]),
+      ),
+    );
+  }
 }

@@ -10,6 +10,14 @@ GitHub builds it on every push to `main`: **Actions → Build sample APK → lat
 2. Enter name, register number and branch, tap **Start quiz**, accept screen pinning.
 3. The sample has 5 common + 3 branch questions, 5 minutes.
 
+## Collect results in a Google Sheet
+1. Create a Google Sheet, then **Extensions → Apps Script**. Paste `tools/apps_script.gs` and save.
+2. **Deploy → New deployment → Web app**. Execute as **Me**, access **Anyone**. Copy the URL ending in `/exec`.
+3. In this repo: **Settings → Secrets and variables → Actions → Variables → New repository variable**, name `RESULTS_URL`.
+4. **Actions → Build sample APK → Run workflow**, then install the new APK.
+
+The quiz itself stays offline. Afterwards the student turns the internet on and taps **Send result**. Anyone who extracts the URL from the APK could post fake rows, so cross-check against the attendance list.
+
 ## Change questions
 Edit `data/questions.csv` (answer is A to D) and push. To check locally: `python3 tools/build_questions.py`. Counts and timing are in `lib/quiz.dart`.
 
