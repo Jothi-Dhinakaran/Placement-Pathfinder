@@ -32,7 +32,6 @@ void main() {
     'thankyou': const ThankYouScreen(),
     'organiser': const OrganiserScreen(),
     'result': ResultScreen(
-        url: 'https://example.invalid',
         result: Result(
             attemptId: 'x',
             name: 'Asha',
@@ -62,10 +61,12 @@ void main() {
                   'pinned': true,
                   'focusLosses': 0,
                   'pauses': 0,
-                  'online': true,
+                  'online': false,
                   'now': 0,
                 }
-              : null);
+              : call.method == 'loadLink'
+                  ? 'https://script.google.com/macros/s/demo/exec'
+                  : null);
       await tester.pumpWidget(PathfinderApp(home: entry.value));
       for (var i = 0; i < 4; i++) {
         await tester.runAsync(

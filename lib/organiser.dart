@@ -49,11 +49,49 @@ class _OrganiserState extends State<OrganiserScreen> {
   Map<String, int> counts = {};
   bool imported = false;
   String? message;
+  final link = TextEditingController();
+  String? linkMessage;
+  bool testing = false;
 
   @override
   void initState() {
     super.initState();
     refresh();
+    resultsLink().then((l) {
+      if (mounted) link.text = l;
+    });
+  }
+
+  @override
+  void dispose() {
+    link.dispose();
+    super.dispose();
+  }
+
+  Future<void> storeLink() async {
+    final value = link.text.trim();
+    if (!isSheetLink(value)) {
+      setState(() => linkMessage =
+          'Not saved. The link starts with https://script.google.com and '
+          'ends with /exec.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    await saveLink(value);
+    if (!mounted) return;
+    setState(() {
+      testing = true;
+      linkMessage = 'Saved. Testing the link…';
+    });
+    final ok = await testLink(value);
+    if (!mounted) return;
+    setState(() {
+      testing = false;
+      linkMessage = ok
+          ? 'Saved. The link works.'
+          : 'Saved, but the sheet did not answer. Check that this phone is '
+              'online and that access is set to Anyone.';
+    });
   }
 
   Future<void> refresh() async {
@@ -114,6 +152,33 @@ class _OrganiserState extends State<OrganiserScreen> {
                     Text('${e.value} questions'),
                   ]),
                 ),
+            ]),
+          ),
+          const SizedBox(height: 16),
+          Panel(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Results link',
+                  style:
+                      TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 10),
+              TextField(
+                  controller: link,
+                  keyboardType: TextInputType.url,
+                  autocorrect: false,
+                  decoration: const InputDecoration(
+                      hintText: 'Paste the Google Sheet web app link')),
+              if (linkMessage != null)
+                Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text(linkMessage!)),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                    onPressed: testing ? null : storeLink,
+                    child: const Text('Save and test link')),
+              ),
             ]),
           ),
           if (message != null)

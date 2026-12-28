@@ -17,7 +17,7 @@ Future<void> main() async {
   final Widget home;
   if (pending != null && pending.sent) {
     home = const ThankYouScreen();
-  } else if (pending != null && resultsUrl.isNotEmpty) {
+  } else if (pending != null) {
     home = ResultScreen(result: pending);
   } else {
     home = const DetailsScreen();

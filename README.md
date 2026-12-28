@@ -13,10 +13,11 @@ GitHub builds it on every push to `main`: **Actions → Build sample APK → lat
 ## Collect results in a Google Sheet
 1. Create a Google Sheet, then **Extensions → Apps Script**. Paste `tools/apps_script.gs` and save.
 2. **Deploy → New deployment → Web app**. Execute as **Me**, access **Anyone**. Copy the URL ending in `/exec`.
-3. In this repo: **Settings → Secrets and variables → Actions → Variables → New repository variable**, name `RESULTS_URL`.
-4. **Actions → Build sample APK → Run workflow**, then install the new APK.
+3. In the app: long-press the top banner, enter the PIN, paste the link under **Results link**, tap **Save and test link**. Do this on each phone while it is online, before the test.
 
-The quiz itself stays offline. Afterwards the student turns the internet on and taps **Send answers**. Anyone who extracts the URL from the APK could post fake rows, so cross-check against the attendance list.
+To build the link into the APK instead, set the `RESULTS_URL` repository variable (**Settings > Secrets and variables > Actions > Variables**) and re-run the workflow.
+
+The quiz itself stays offline. Afterwards the student turns the internet on and the answers are sent automatically, with **Send answers** as a manual retry. Anyone who extracts the link could post fake rows, so cross-check against the attendance list.
 
 ## Import questions in the app
 Long-press the top banner, enter the organiser PIN (default `2468`; set the `ORGANISER_PIN` repository secret to change it), then **Import questions (CSV)**. Use `data/questions.csv` as the template: at least 5 `COMMON` and 3 per branch. The file contains the answers, so import it on the phones yourself and delete the copy afterwards.

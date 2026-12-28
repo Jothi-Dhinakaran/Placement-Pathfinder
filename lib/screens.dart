@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 
@@ -408,10 +409,10 @@ class _QuizState extends State<QuizScreen> {
 }
 
 class ResultScreen extends StatefulWidget {
-  const ResultScreen({super.key, required this.result, this.url = resultsUrl});
+  const ResultScreen({super.key, required this.result, this.sender = sendResult});
 
   final Result result;
-  final String url;
+  final Future<bool> Function(Result, {String url}) sender;
 
   @override
   State<ResultScreen> createState() => _ResultState();
@@ -424,12 +425,15 @@ class _ResultState extends State<ResultScreen>
     ..repeat(reverse: true);
   Timer? poll;
   bool online = false;
+  String url = '';
+  DateTime nextTry = DateTime(0);
   bool sending = false;
   String? message;
 
   @override
   void initState() {
     super.initState();
+    loadLink();
     checkInternet();
     poll = Timer.periodic(const Duration(seconds: 1), (_) => checkInternet());
   }
@@ -443,7 +447,25 @@ class _ResultState extends State<ResultScreen>
 
   Future<void> checkInternet() async {
     final s = await deviceState();
-    if (mounted) setState(() => online = s.online);
+    if (!mounted) return;
+    setState(() => online = s.online);
+    // Sends by itself once online; the button remains for a manual retry.
+    if (online &&
+        url.isNotEmpty &&
+        !sending &&
+        DateTime.now().isAfter(nextTry)) {
+      await send();
+    }
+  }
+
+  Future<void> loadLink() async {
+    final saved = await resultsLink();
+    if (mounted) setState(() => url = saved);
+  }
+
+  Future<void> organiser() async {
+    await openOrganiser(context);
+    if (mounted) await loadLink();
   }
 
   Future<void> send() async {
@@ -451,7 +473,7 @@ class _ResultState extends State<ResultScreen>
       sending = true;
       message = null;
     });
-    final ok = await sendResult(widget.result, url: widget.url);
+    final ok = await widget.sender(widget.result, url: url);
     if (ok) {
       widget.result.sent = true;
       await saveResult(widget.result);
@@ -465,25 +487,31 @@ class _ResultState extends State<ResultScreen>
     }
     setState(() {
       sending = false;
-      message = 'Not sent. Check the internet and try again.';
+      message = 'Not sent yet. Trying again shortly, or tap Send answers.';
+      // Random gap, so a full hall does not retry at the same moment.
+      nextTry = DateTime.now().add(Duration(seconds: 8 + Random().nextInt(12)));
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final r = widget.result;
-    final setUp = widget.url.isNotEmpty;
+    final setUp = url.isNotEmpty;
     final enabled = setUp && online && !sending;
     final hint = !setUp
-        ? 'Sending is not set up in this build. Please tell the organiser.'
+        ? 'The results link is missing. Please call the organiser.'
         : online
-            ? 'You are online. Send your answers now.'
-            : 'Turn airplane mode off and connect to the internet to send.';
+            ? 'You are online. Your answers are being sent.'
+            : 'Turn airplane mode off and connect to the internet. Your answers '
+                'will be sent automatically.';
     return PopScope(
       canPop: false,
       child: Scaffold(
         body: ListView(padding: EdgeInsets.zero, children: [
-          Banner2(title: 'Quiz completed', subtitle: r.reason),
+          GestureDetector(
+            onLongPress: organiser,
+            child: Banner2(title: 'Quiz completed', subtitle: r.reason),
+          ),
           Padding(
             padding: const EdgeInsets.all(20),
             child: Column(children: [

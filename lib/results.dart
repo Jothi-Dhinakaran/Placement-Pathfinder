@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-/// Apps Script web app address, set at build time.
+/// Optional built-in web app address, used when no link was pasted in the app.
 const resultsUrl = String.fromEnvironment('RESULTS_URL');
 
 const _channel = MethodChannel('pathfinder/guard');
@@ -61,6 +61,38 @@ Future<void> saveResult(Result r) =>
 Future<String?> loadResult() => _channel.invokeMethod<String>('load');
 
 Future<void> clearResult() => _channel.invokeMethod('clearResult');
+
+/// The link pasted by the organiser, otherwise the built-in one.
+Future<String> resultsLink() async =>
+    await _channel.invokeMethod<String>('loadLink') ?? resultsUrl;
+
+Future<void> saveLink(String link) => _channel.invokeMethod('saveLink', link);
+
+bool isSheetLink(String link) {
+  final uri = Uri.tryParse(link);
+  return uri != null &&
+      uri.scheme == 'https' &&
+      uri.host == 'script.google.com' &&
+      uri.path.endsWith('/exec');
+}
+
+/// Opens the link and checks that our script answers.
+Future<bool> testLink(String link) async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+  try {
+    Future<bool> run() async {
+      final response = await (await client.getUrl(Uri.parse(link))).close();
+      final body = await response.transform(utf8.decoder).join();
+      return body.trim() == 'Placement Pathfinder is ready';
+    }
+
+    return await run().timeout(const Duration(seconds: 20));
+  } catch (_) {
+    return false;
+  } finally {
+    client.close(force: true);
+  }
+}
 
 /// Returns true only when the sheet script answers OK.
 Future<bool> sendResult(Result r, {String url = resultsUrl}) async {
