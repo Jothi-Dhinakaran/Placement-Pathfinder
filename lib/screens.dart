@@ -475,9 +475,9 @@ class _ResultState extends State<ResultScreen>
     final setUp = widget.url.isNotEmpty;
     final enabled = setUp && online && !sending;
     final hint = !setUp
-        ? 'Result upload is not set up in this build.'
+        ? 'Sending is not set up in this build. Please tell the organiser.'
         : online
-            ? 'You are online. Send your result now.'
+            ? 'You are online. Send your answers now.'
             : 'Turn airplane mode off and connect to the internet to send.';
     return PopScope(
       canPop: false,
@@ -489,15 +489,15 @@ class _ResultState extends State<ResultScreen>
             child: Column(children: [
               Panel(
                 child: Column(children: [
-                  Text('${r.marks} / ${r.total}',
-                      style: const TextStyle(
-                          fontSize: 56,
-                          fontWeight: FontWeight.w800,
-                          color: blue)),
+                  const Icon(Icons.task_alt, color: green, size: 56),
+                  const SizedBox(height: 10),
+                  const Text('Your answers are saved',
+                      style: TextStyle(
+                          fontSize: 20, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 10),
                   Text(r.name,
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   Text('${r.regNo} · ${r.branch}'),
-                  Text('Warnings: ${r.strikes}'),
                 ]),
               ),
               const SizedBox(height: 20),
@@ -522,7 +522,7 @@ class _ResultState extends State<ResultScreen>
                 child: FilledButton.icon(
                     onPressed: enabled ? send : null,
                     icon: const Icon(Icons.cloud_upload),
-                    label: Text(sending ? 'Sending…' : 'Send result')),
+                    label: Text(sending ? 'Sending…' : 'Send answers')),
               ),
               if (message != null)
                 Padding(
@@ -563,7 +563,7 @@ class ThankYouScreen extends StatelessWidget {
                           fontWeight: FontWeight.w800)),
                   SizedBox(height: 12),
                   Text(
-                      'Your result has been submitted. The aptitude round is '
+                      'Your answers have been submitted. The aptitude round is '
                       'complete. All the best for your placements.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.white70, fontSize: 16)),

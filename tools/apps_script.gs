@@ -2,6 +2,11 @@
 const FIELDS = ['attemptId', 'name', 'regNo', 'branch', 'marks', 'total',
   'strikes', 'reason', 'seconds', 'answers'];
 
+// Open the web app URL in a browser to check that it is live.
+function doGet() {
+  return ContentService.createTextOutput('Placement Pathfinder is ready');
+}
+
 function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -11,9 +16,9 @@ function doPost(e) {
     const sheet = book.getSheetByName('Results') || book.insertSheet('Results');
     if (sheet.getLastRow() === 0) sheet.appendRow(['received'].concat(FIELDS));
     const ids = sheet.getRange(1, 2, sheet.getLastRow(), 1).getValues();
-    const id = safe(data.attemptId);
+    const id = String(data.attemptId);
     // A retry of the same attempt is not added twice.
-    if (!ids.some(function (row) { return row[0] === id; })) {
+    if (!ids.some(function (row) { return String(row[0]) === id; })) {
       sheet.appendRow([new Date()].concat(FIELDS.map(function (f) {
         return safe(data[f]);
       })));
@@ -24,8 +29,8 @@ function doPost(e) {
   }
 }
 
-// Stops typed text from being run as a spreadsheet formula.
+// Keeps text as text: no formulas, and register numbers like 21E05 or 007
+// are not turned into numbers.
 function safe(value) {
-  if (typeof value !== 'string') return value;
-  return /^[=+\-@]/.test(value) ? "'" + value : value;
+  return typeof value === 'string' ? "'" + value : value;
 }

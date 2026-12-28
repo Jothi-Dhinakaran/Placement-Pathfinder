@@ -16,7 +16,7 @@ GitHub builds it on every push to `main`: **Actions → Build sample APK → lat
 3. In this repo: **Settings → Secrets and variables → Actions → Variables → New repository variable**, name `RESULTS_URL`.
 4. **Actions → Build sample APK → Run workflow**, then install the new APK.
 
-The quiz itself stays offline. Afterwards the student turns the internet on and taps **Send result**. Anyone who extracts the URL from the APK could post fake rows, so cross-check against the attendance list.
+The quiz itself stays offline. Afterwards the student turns the internet on and taps **Send answers**. Anyone who extracts the URL from the APK could post fake rows, so cross-check against the attendance list.
 
 ## Import questions in the app
 Long-press the top banner, enter the organiser PIN (default `2468`; set the `ORGANISER_PIN` repository secret to change it), then **Import questions (CSV)**. Use `data/questions.csv` as the template: at least 5 `COMMON` and 3 per branch. The file contains the answers, so import it on the phones yourself and delete the copy afterwards.
@@ -30,4 +30,4 @@ Edit `data/questions.csv` (answer is A to D) and push. To check locally: `python
 The `android/` folder is generated. Run the "Generate Android project" commands from `.github/workflows/apk.yml`, then `flutter run`.
 
 ## Sample limitations
-Not yet built: question encryption, start code, QR result collection, invigilator resume, saving after a crash. The score is shown on screen, and the answers are readable inside the APK and this repo. Do not use it for a real round.
+Not yet built: question encryption, start code, QR result collection, invigilator resume, saving after a crash. Marks go to the sheet and are not shown to the student, but the answers are readable inside the APK and this repo. Do not use it for a real round.
