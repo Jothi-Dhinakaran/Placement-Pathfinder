@@ -11,6 +11,8 @@ GitHub builds it on every push to `main`: **Actions → Build sample APK → lat
 3. The sample has 5 common + 3 branch questions, 5 minutes.
 
 ## Collect results in a Google Sheet
+Step-by-step guide: [docs/results-link-setup.md](docs/results-link-setup.md).
+
 1. Create a Google Sheet, then **Extensions → Apps Script**. Paste `tools/apps_script.gs` and save.
 2. **Deploy → New deployment → Web app**. Execute as **Me**, access **Anyone**. Copy the URL ending in `/exec`.
 3. In the app: long-press the top banner, enter the PIN, paste the link under **Results link**, tap **Save and test link**. Do this on each phone while it is online, before the test.
