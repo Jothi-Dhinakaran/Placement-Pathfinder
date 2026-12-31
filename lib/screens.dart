@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'bank.dart';
 import 'guard.dart';
 import 'organiser.dart';
+import 'progress.dart';
 import 'quiz.dart';
 import 'results.dart';
 import 'theme.dart';
@@ -68,12 +69,7 @@ class _DetailsState extends State<DetailsScreen> {
         return;
       }
       final paper = buildPaper(await loadBank(), branch, regNo.text, size);
-      await pin();
-      // Wait for the student to accept Android's pinning prompt.
-      for (var i = 0; i < 60 && !state.pinned; i++) {
-        await Future.delayed(const Duration(milliseconds: 500));
-        state = await deviceState();
-      }
+      state = await pinAndWait();
       if (!mounted) return;
       if (state.pinned) {
         await Future.delayed(const Duration(seconds: 1));
@@ -181,6 +177,148 @@ class _DetailsState extends State<DetailsScreen> {
   }
 }
 
+/// Shown when the app was closed during a quiz. Only an invigilator can
+/// continue or end the attempt. The clock is stopped meanwhile.
+class PausedScreen extends StatefulWidget {
+  const PausedScreen({super.key, required this.progress});
+
+  final Progress progress;
+
+  @override
+  State<PausedScreen> createState() => _PausedState();
+}
+
+class _PausedState extends State<PausedScreen> {
+  DeviceState? device;
+  Timer? poll;
+  bool busy = false;
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    refresh();
+    poll = Timer.periodic(const Duration(seconds: 1), (_) => refresh());
+  }
+
+  @override
+  void dispose() {
+    poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> refresh() async {
+    final s = await deviceState();
+    if (mounted) setState(() => device = s);
+  }
+
+  Future<void> resume() async {
+    if (!await askPin(context) || !mounted) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    final state = await pinAndWait();
+    if (state.pinned) await Future.delayed(const Duration(seconds: 1));
+    if (!mounted) return;
+    if (!state.pinned) {
+      setState(() {
+        busy = false;
+        error = 'Screen pinning is required to continue';
+      });
+      return;
+    }
+    final p = widget.progress;
+    await Navigator.of(context).pushReplacement(MaterialPageRoute(
+        builder: (_) => QuizScreen(
+            name: p.name,
+            regNo: p.regNo,
+            branch: p.branch,
+            paper: p.paper,
+            minutes: p.minutes,
+            resumeFrom: p)));
+  }
+
+  Future<void> end() async {
+    if (!await askPin(context) || !mounted) return;
+    if (!await confirm(context, 'End this quiz?',
+        'The saved answers will be kept and can be sent.', 'End quiz')) {
+      return;
+    }
+    final result = widget.progress.toResult('Ended by invigilator');
+    await saveResult(result);
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => ResultScreen(result: result)),
+        (_) => false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.progress;
+    final problems = device?.problems ?? const <String>[];
+    final ready = device != null && problems.isEmpty && !busy;
+    final seconds = (p.remaining / 1000).ceil();
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        body: ListView(padding: EdgeInsets.zero, children: [
+          GestureDetector(
+            onLongPress: () => openOrganiser(context),
+            child: const Banner2(
+                title: 'Quiz paused',
+                subtitle: 'Raise your hand and call an invigilator'),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(children: [
+              Panel(
+                child: Column(children: [
+                  const Text('Your answers are saved',
+                      style: TextStyle(
+                          fontSize: 20, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 10),
+                  Text(p.name,
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text('${p.regNo} · ${p.branch}'),
+                  const SizedBox(height: 10),
+                  Text('${p.answers.length} of ${p.paper.length} answered'),
+                  Text('Time left ${clockText(seconds)}'),
+                ]),
+              ),
+              const SizedBox(height: 16),
+              for (final problem in problems) Text(problem),
+              if (error != null)
+                Text(error!,
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.error)),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                    onPressed: ready ? resume : null,
+                    child: const Text('Resume quiz')),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                    onPressed: busy ? null : end,
+                    child: const Text('End quiz')),
+              ),
+              const SizedBox(height: 12),
+              const Text('Both buttons need the organiser PIN.'),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+String clockText(int seconds) =>
+    '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+
 class QuizScreen extends StatefulWidget {
   const QuizScreen(
       {super.key,
@@ -188,22 +326,26 @@ class QuizScreen extends StatefulWidget {
       required this.regNo,
       required this.branch,
       required this.paper,
-      this.minutes = quizMinutes});
+      this.minutes = quizMinutes,
+      this.resumeFrom});
 
   final String name, regNo, branch;
   final List<Question> paper;
   final int minutes;
+  final Progress? resumeFrom;
 
   @override
   State<QuizScreen> createState() => _QuizState();
 }
 
 class _QuizState extends State<QuizScreen> {
-  final answers = <int, int>{};
-  int index = 0;
-  late final int durationMs = widget.minutes * 60 * 1000;
-  late int remaining = durationMs;
-  int strikes = 0;
+  late final Progress? from = widget.resumeFrom;
+  late final answers = <int, int>{...?from?.answers};
+  late int index = from?.index ?? 0;
+  late final int startMs = from?.remaining ?? widget.minutes * 60 * 1000;
+  late int remaining = startMs;
+  late int strikes = from?.strikes ?? 0;
+  int? savedAt;
   DeviceState? baseline;
   Timer? timer;
   bool checking = false;
@@ -228,8 +370,8 @@ class _QuizState extends State<QuizScreen> {
     checking = false;
     if (!mounted || done) return;
     final base = baseline ??= s;
-    final left = durationMs - (s.now - base.now);
-    final lost = s.focusLosses - base.focusLosses;
+    final left = startMs - (s.now - base.now);
+    final lost = (from?.strikes ?? 0) + s.focusLosses - base.focusLosses;
     if (s.pauses > base.pauses) return finish('Left the app');
     if (!s.pinned) return finish('Screen was unpinned');
     if (s.problems.isNotEmpty) return finish(s.problems.first);
@@ -243,29 +385,33 @@ class _QuizState extends State<QuizScreen> {
       remaining = left;
       strikes = lost;
     });
+    // Answers are saved at once; the clock every 5 seconds.
+    if (savedAt == null || savedAt! - left >= 5000) store();
+  }
+
+  Progress get snapshot => Progress(
+      name: widget.name,
+      regNo: widget.regNo,
+      branch: widget.branch,
+      paper: widget.paper,
+      minutes: widget.minutes,
+      answers: answers,
+      index: index,
+      remaining: remaining,
+      strikes: strikes,
+      resumes: from == null ? 0 : from!.resumes + 1);
+
+  void store() {
+    if (done) return;
+    savedAt = remaining;
+    saveProgress(snapshot);
   }
 
   Future<void> finish(String reason) async {
     if (done) return;
     done = true;
     timer?.cancel();
-    final result = Result(
-      attemptId: '${widget.regNo}-'
-          '${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}',
-      name: widget.name,
-      regNo: widget.regNo,
-      branch: widget.branch,
-      marks: score(widget.paper, answers),
-      total: widget.paper.length,
-      strikes: strikes,
-      reason: reason,
-      seconds: ((durationMs - remaining) / 1000).round(),
-      // Original option letter per question, in the order shown.
-      answers: [
-        for (var i = 0; i < widget.paper.length; i++)
-          answers[i] == null ? '-' : 'ABCD'[answers[i]!]
-      ].join(),
-    );
+    final result = snapshot.toResult(reason);
     await saveResult(result);
     await unpin();
     if (!mounted) return;
@@ -307,7 +453,10 @@ class _QuizState extends State<QuizScreen> {
                 width: picked ? 2 : 1)),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => setState(() => answers[index] = original),
+          onTap: () {
+            setState(() => answers[index] = original);
+            store();
+          },
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Row(children: [
@@ -351,7 +500,7 @@ class _QuizState extends State<QuizScreen> {
   Widget build(BuildContext context) {
     final q = widget.paper[index];
     final seconds = (remaining / 1000).ceil();
-    final clock = '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+    final clock = clockText(seconds);
     final last = index == widget.paper.length - 1;
     return PopScope(
       canPop: false,

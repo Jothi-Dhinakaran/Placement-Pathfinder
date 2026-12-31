@@ -26,6 +26,9 @@ Long-press the top banner and enter the organiser PIN. **Add or edit questions**
 
 These changes stay on that phone, and uninstalling the app deletes them.
 
+## If the app closes during a quiz
+Answers are saved as they are chosen. Reopening the app shows **Quiz paused** with the clock stopped. An invigilator enters the organiser PIN to resume or end the attempt. The sheet's reason column then shows how often it was resumed, for example `Submitted (resumed 1)`. Leaving the app, unpinning or turning a radio on still ends the quiz.
+
 ## Import questions in the app
 Long-press the top banner, enter the organiser PIN (default `2468`; set the `ORGANISER_PIN` repository secret to change it), then **Import questions (CSV)**. Use `data/questions.csv` as the template. The organiser screen warns if there are too few for the quiz size. The file contains the answers, so import it on the phones yourself and delete the copy afterwards.
 
@@ -38,4 +41,4 @@ Edit `data/questions.csv` (answer is A to D) and push. To check locally: `python
 The `android/` folder is generated. Run the "Generate Android project" commands from `.github/workflows/apk.yml`, then `flutter run`.
 
 ## Sample limitations
-Not yet built: question encryption, start code, QR result collection, invigilator resume, saving after a crash. Marks go to the sheet and are not shown to the student, but the answers are readable inside the APK and this repo. Do not use it for a real round.
+Not yet built: question encryption, start code, QR result collection, and marking outside the phone. Marks go to the sheet and are not shown to the student, but the answers are readable inside the APK and this repo. Do not use it for a real round.

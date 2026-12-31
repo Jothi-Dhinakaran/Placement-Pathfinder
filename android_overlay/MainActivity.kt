@@ -87,9 +87,18 @@ class MainActivity : FlutterActivity() {
                     )
                     "save" -> {
                         getPreferences(Context.MODE_PRIVATE).edit()
-                            .putString("result", call.arguments as String).commit()
+                            .putString("result", call.arguments as String)
+                            .remove("progress").commit()
                         result.success(null)
                     }
+                    "saveProgress" -> {
+                        getPreferences(Context.MODE_PRIVATE).edit()
+                            .putString("progress", call.arguments as String).commit()
+                        result.success(null)
+                    }
+                    "loadProgress" -> result.success(
+                        getPreferences(Context.MODE_PRIVATE).getString("progress", null)
+                    )
                     "load" -> result.success(
                         getPreferences(Context.MODE_PRIVATE).getString("result", null)
                     )
@@ -126,7 +135,8 @@ class MainActivity : FlutterActivity() {
                         getPreferences(Context.MODE_PRIVATE).getString("link", null)
                     )
                     "clearResult" -> {
-                        getPreferences(Context.MODE_PRIVATE).edit().remove("result").commit()
+                        getPreferences(Context.MODE_PRIVATE).edit()
+                            .remove("result").remove("progress").commit()
                         result.success(null)
                     }
                     "pin" -> { startLockTask(); result.success(null) }

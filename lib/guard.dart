@@ -30,4 +30,16 @@ Future<DeviceState> deviceState() async =>
     DeviceState((await _channel.invokeMapMethod<String, dynamic>('state'))!);
 
 Future<void> pin() => _channel.invokeMethod('pin');
+
+/// Pins the app and waits for the student to accept Android's prompt.
+Future<DeviceState> pinAndWait() async {
+  await pin();
+  var state = await deviceState();
+  for (var i = 0; i < 60 && !state.pinned; i++) {
+    await Future.delayed(const Duration(milliseconds: 500));
+    state = await deviceState();
+  }
+  return state;
+}
+
 Future<void> unpin() => _channel.invokeMethod('unpin');

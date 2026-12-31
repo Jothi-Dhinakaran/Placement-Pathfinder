@@ -2,7 +2,7 @@
 
 Offline Android quiz app (Flutter) for the aptitude round of "Placement Pathfinder", a mock placement event run by the Student Alumni Relationship Cell. Students from CSE, ECE, EEE, MECH and PROD use their own phones, with invigilators in the hall. The APK is shared directly, not through Google Play. Group discussion and interview rounds are out of scope.
 
-**Status (31 Dec 2026):** the demo is built and CI passes. The main flow (airplane mode, quiz, send, row in the sheet) was confirmed on one real phone. In-app question editing and quiz size were added after that and still need a phone test.
+**Status (31 Dec 2026):** the demo is built and CI passes. The main flow (airplane mode, quiz, send, row in the sheet) was confirmed on one real phone. In-app question editing, quiz size, and pause and resume were added after that and still need a phone test.
 
 ## Decisions already made
 
@@ -18,19 +18,22 @@ Offline Android quiz app (Flutter) for the aptitude round of "Placement Pathfind
 
 Details and device checks → pinning prompt → quiz → answers saved → Send answers → Thank you.
 
+If the app closes during the quiz, it reopens on **Quiz paused** with the clock stopped. Resuming or ending needs the organiser PIN, and `reason` records the number of resumes.
+
 Organiser screen: long-press the banner on the start or finish screen, or the Thank you screen, then enter the PIN (default `2468`). It adds, edits or imports questions, sets the quiz size and results link, and resets the attempt. Questions and quiz size are saved on that phone only.
 
 ## Code map
 
 | Path | Purpose |
 | --- | --- |
-| `lib/main.dart` | Picks the first screen from the saved result |
+| `lib/main.dart` | Picks the first screen from the saved result or unfinished attempt |
 | `lib/quiz.dart` | Branch list, `QuizSize` and its defaults, strike limit, shuffling, scoring |
 | `lib/guard.dart` | Reads phone state; pin and unpin |
-| `lib/screens.dart` | Details, quiz, result and thank-you screens |
+| `lib/screens.dart` | Details, paused, quiz, result and thank-you screens |
 | `lib/organiser.dart` | PIN, CSV import, quiz size, results link, reset |
 | `lib/questions.dart` | Question list and editor |
 | `lib/bank.dart` | CSV parsing and validation; saved or demo questions; saved quiz size |
+| `lib/progress.dart` | Unfinished attempt: saving, restoring, turning it into a result |
 | `lib/results.dart` | Result model, saving, results link, sending |
 | `lib/theme.dart` | Colours and shared widgets |
 | `android_overlay/MainActivity.kt` | Native side of the `pathfinder/guard` channel |
@@ -75,12 +78,12 @@ If `Result` fields change, update `FIELDS` in `tools/apps_script.gs`, paste it i
 - The default is 5 common + 3 branch questions in 5 minutes. The plan is 20 + 10 in 30 minutes.
 - Questions and quiz size changed in the app do not reach other phones, and uninstalling deletes them.
 - Questions and answers are readable inside the APK, and marks are calculated on the phone.
-- An attempt in progress is lost if the app closes, and the student can start again.
+- Up to 5 seconds of clock time can be regained when an attempt is resumed. Uninstalling or clearing app data still loses it.
 - Nothing stops a student starting before the organiser's signal.
 - The results link and PIN are in a public repo. Anyone with the link can post fake rows.
 - Pinning can be exited on personal phones, so the app detects it and ends the quiz. Behaviour varies by brand. Whether pinning blocks Circle to Search is unconfirmed; `FLAG_SECURE` stops it capturing the screen.
 - Android only.
-- `docs/implementation-plan.md` is the original design. It still describes QR collection, encryption, a start code and invigilator resume, none of which are built. Where it differs from this file, this file is right.
+- `docs/implementation-plan.md` is the original design. It still describes QR collection, encryption, and a start code, none of which are built. Where it differs from this file, this file is right.
 
 ## Next steps
 
@@ -88,7 +91,7 @@ If `Result` fields change, update `FIELDS` in `tools/apps_script.gs`, paste it i
 2. Demo to the seniors.
 3. Make the repo private and set a new PIN with the `ORGANISER_PIN` repository secret.
 4. Set the real question counts, timing and questions.
-5. Save progress during the quiz and allow an invigilator to resume it.
+5. Phone test of pause and resume: restart the phone during a quiz.
 6. Add a start code and encrypt the question bank with it. Move the answer key out of the APK and mark in the sheet.
 7. Update the implementation plan.
 8. Trial with 15 to 20 students on mixed phones.

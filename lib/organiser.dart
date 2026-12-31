@@ -9,8 +9,8 @@ import 'theme.dart';
 
 const organiserPin = String.fromEnvironment('ORGANISER_PIN', defaultValue: '2468');
 
-/// Asks for the PIN, then opens the organiser screen.
-Future<void> openOrganiser(BuildContext context) async {
+/// True when the organiser PIN was entered.
+Future<bool> askPin(BuildContext context) async {
   var typed = '';
   final ok = await showDialog<bool>(
     context: context,
@@ -31,7 +31,12 @@ Future<void> openOrganiser(BuildContext context) async {
       ],
     ),
   );
-  if (ok == true && context.mounted) {
+  return ok == true;
+}
+
+/// Asks for the PIN, then opens the organiser screen.
+Future<void> openOrganiser(BuildContext context) async {
+  if (await askPin(context) && context.mounted) {
     await Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const OrganiserScreen()));
   }

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:placement_pathfinder/main.dart';
 import 'package:placement_pathfinder/organiser.dart';
+import 'package:placement_pathfinder/progress.dart';
 import 'package:placement_pathfinder/questions.dart';
 import 'package:placement_pathfinder/quiz.dart';
 import 'package:placement_pathfinder/results.dart';
@@ -30,6 +31,18 @@ void main() {
     'start': const DetailsScreen(),
     'quiz': QuizScreen(
         name: 'Asha', regNo: '21ME007', branch: 'MECH', paper: paper),
+    'paused': PausedScreen(
+        progress: Progress(
+            name: 'Asha',
+            regNo: '21ME007',
+            branch: 'MECH',
+            paper: paper,
+            minutes: 5,
+            answers: {0: 1, 1: 2},
+            index: 2,
+            remaining: 200000,
+            strikes: 0,
+            resumes: 0)),
     'thankyou': const ThankYouScreen(),
     'organiser': const OrganiserScreen(),
     'questions': const QuestionsScreen(),
