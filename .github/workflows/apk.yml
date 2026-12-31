@@ -37,7 +37,7 @@ jobs:
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" screenshots
       - run: flutter build apk --release --dart-define=RESULTS_URL="$RESULTS_URL" --dart-define=ORGANISER_PIN="${ORGANISER_PIN:-2468}"
         env:
-          RESULTS_URL: ${{ vars.RESULTS_URL }}
+          RESULTS_URL: ${{ vars.RESULTS_URL || 'https://script.google.com/macros/s/AKfycbylyuGzjJ0OA9MogBb3RJh78BRW4hoQbWyXlAESZfqOPzPnuHiTZA8RqrfcFr9VIanIPA/exec' }}
           ORGANISER_PIN: ${{ secrets.ORGANISER_PIN }}
       - uses: actions/upload-artifact@v4
         with:

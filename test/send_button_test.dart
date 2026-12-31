@@ -1,5 +1,5 @@
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:placement_pathfinder/main.dart';
 import 'package:placement_pathfinder/results.dart';
@@ -8,7 +8,7 @@ import 'package:placement_pathfinder/screens.dart';
 const link = 'https://script.google.com/macros/s/demo/exec';
 
 void main() {
-  testWidgets('waits offline, then sends to the pasted link by itself',
+  testWidgets('button is off offline, on online, and sends only when tapped',
       (tester) async {
     var online = false;
     final sentTo = <String>[];
@@ -47,10 +47,19 @@ void main() {
               return true;
             })));
     await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
+    await tester.tap(find.text('Send answers'));
+    await tester.pump();
     expect(sentTo, isEmpty);
+    expect(find.textContaining('6 / 8'), findsNothing);
 
     online = true;
     for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    expect(sentTo, isEmpty);
+    await tester.tap(find.text('Send answers'));
+    for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 500));
     }
     expect(sentTo, [link]);

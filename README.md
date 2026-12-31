@@ -15,9 +15,9 @@ GitHub builds it on every push to `main`: **Actions → Build sample APK → lat
 2. **Deploy → New deployment → Web app**. Execute as **Me**, access **Anyone**. Copy the URL ending in `/exec`.
 3. In the app: long-press the top banner, enter the PIN, paste the link under **Results link**, tap **Save and test link**. Do this on each phone while it is online, before the test.
 
-To build the link into the APK instead, set the `RESULTS_URL` repository variable (**Settings > Secrets and variables > Actions > Variables**) and re-run the workflow.
+The APK already has the Pathfinder Results link built in (see `.github/workflows/apk.yml`), so step 3 is only needed to use a different sheet. A link pasted in the app wins over the built-in one.
 
-The quiz itself stays offline. Afterwards the student turns the internet on and the answers are sent automatically, with **Send answers** as a manual retry. Anyone who extracts the link could post fake rows, so cross-check against the attendance list.
+The quiz itself stays offline. Afterwards the student turns the internet on, the **Send answers** button lights up, and they tap it. Anyone who extracts the link could post fake rows, so cross-check against the attendance list.
 
 ## Import questions in the app
 Long-press the top banner, enter the organiser PIN (default `2468`; set the `ORGANISER_PIN` repository secret to change it), then **Import questions (CSV)**. Use `data/questions.csv` as the template: at least 5 `COMMON` and 3 per branch. The file contains the answers, so import it on the phones yourself and delete the copy afterwards.

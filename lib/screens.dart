@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 
@@ -426,7 +425,6 @@ class _ResultState extends State<ResultScreen>
   Timer? poll;
   bool online = false;
   String url = '';
-  DateTime nextTry = DateTime(0);
   bool sending = false;
   String? message;
 
@@ -449,13 +447,6 @@ class _ResultState extends State<ResultScreen>
     final s = await deviceState();
     if (!mounted) return;
     setState(() => online = s.online);
-    // Sends by itself once online; the button remains for a manual retry.
-    if (online &&
-        url.isNotEmpty &&
-        !sending &&
-        DateTime.now().isAfter(nextTry)) {
-      await send();
-    }
   }
 
   Future<void> loadLink() async {
@@ -487,9 +478,7 @@ class _ResultState extends State<ResultScreen>
     }
     setState(() {
       sending = false;
-      message = 'Not sent yet. Trying again shortly, or tap Send answers.';
-      // Random gap, so a full hall does not retry at the same moment.
-      nextTry = DateTime.now().add(Duration(seconds: 8 + Random().nextInt(12)));
+      message = 'Not sent. Check the internet and tap Send answers again.';
     });
   }
 
@@ -501,9 +490,9 @@ class _ResultState extends State<ResultScreen>
     final hint = !setUp
         ? 'The results link is missing. Please call the organiser.'
         : online
-            ? 'You are online. Your answers are being sent.'
-            : 'Turn airplane mode off and connect to the internet. Your answers '
-                'will be sent automatically.';
+            ? 'You are online. Tap Send answers to finish.'
+            : 'Turn airplane mode off and connect to the internet, then tap '
+                'Send answers.';
     return PopScope(
       canPop: false,
       child: Scaffold(
