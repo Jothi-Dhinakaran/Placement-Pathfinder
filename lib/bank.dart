@@ -84,15 +84,54 @@ String bankFromCsv(String text) {
       'answer': answer,
     });
   }
-  for (final b in ['COMMON', ...branches]) {
-    final need = b == 'COMMON' ? commonCount : branchCount;
-    if (out.where((q) => q['branch'] == b).length < need) {
-      errors.add('$b: needs at least $need questions');
-    }
-  }
   if (errors.isNotEmpty) throw FormatException(errors.take(8).join('\n'));
   return jsonEncode(out);
 }
+
+/// Groups with fewer questions than the quiz size asks for.
+List<String> shortages(List<Map<String, dynamic>> bank, QuizSize size,
+    {List<String> groups = const ['COMMON', ...branches]}) {
+  final out = <String>[];
+  for (final b in groups) {
+    final need = b == 'COMMON' ? size.common : size.branch;
+    final have = bank.where((q) => q['branch'] == b).length;
+    if (have < need) out.add('$b has $have of $need questions');
+  }
+  return out;
+}
+
+/// First free id for a branch, such as CSE-004.
+String nextId(List<Map<String, dynamic>> bank, String branch) {
+  final used = {for (final q in bank) q['id']};
+  var n = 1;
+  String id() => '$branch-${n.toString().padLeft(3, '0')}';
+  while (used.contains(id())) {
+    n++;
+  }
+  return id();
+}
+
+/// Null when the question can be saved.
+String? questionProblem(String question, List<String> options, int? answer) {
+  if (question.isEmpty) return 'Enter the question';
+  if (options.contains('')) return 'Fill in all 4 options';
+  if (options.toSet().length != 4) return 'The 4 options must be different';
+  if (answer == null) return 'Choose the correct answer';
+  return null;
+}
+
+Future<List<Map<String, dynamic>>> loadQuestions() async =>
+    (jsonDecode(await loadBank()) as List).cast<Map<String, dynamic>>();
+
+Future<QuizSize> loadSize() async {
+  final saved = await _channel.invokeMethod<String>('loadSize');
+  return saved == null
+      ? const QuizSize()
+      : QuizSize.fromJson(jsonDecode(saved) as Map<String, dynamic>);
+}
+
+Future<void> saveSize(QuizSize size) =>
+    _channel.invokeMethod('saveSize', jsonEncode(size.toJson()));
 
 /// Imported questions if there are any, otherwise the demo set.
 Future<String> loadBank() async =>

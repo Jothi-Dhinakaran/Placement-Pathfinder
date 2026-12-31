@@ -1,8 +1,7 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 
 import 'bank.dart';
+import 'questions.dart';
 import 'quiz.dart';
 import 'results.dart';
 import 'screens.dart';
@@ -38,6 +37,25 @@ Future<void> openOrganiser(BuildContext context) async {
   }
 }
 
+/// Yes or no question before something is removed.
+Future<bool> confirm(
+        BuildContext context, String title, String text, String action) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: Text(text),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(c, true), child: Text(action)),
+        ],
+      ),
+    ) ??
+    false;
+
 class OrganiserScreen extends StatefulWidget {
   const OrganiserScreen({super.key});
 
@@ -52,11 +70,22 @@ class _OrganiserState extends State<OrganiserScreen> {
   final link = TextEditingController();
   String? linkMessage;
   bool testing = false;
+  final common = TextEditingController();
+  final branch = TextEditingController();
+  final minutes = TextEditingController();
+  String? sizeMessage;
+  List<String> missing = [];
 
   @override
   void initState() {
     super.initState();
     refresh();
+    loadSize().then((s) {
+      if (!mounted) return;
+      common.text = '${s.common}';
+      branch.text = '${s.branch}';
+      minutes.text = '${s.minutes}';
+    });
     resultsLink().then((l) {
       if (mounted) link.text = l;
     });
@@ -65,6 +94,9 @@ class _OrganiserState extends State<OrganiserScreen> {
   @override
   void dispose() {
     link.dispose();
+    common.dispose();
+    branch.dispose();
+    minutes.dispose();
     super.dispose();
   }
 
@@ -96,10 +128,12 @@ class _OrganiserState extends State<OrganiserScreen> {
 
   Future<void> refresh() async {
     final custom = await importedBank();
-    final all = jsonDecode(await loadBank()) as List;
+    final all = await loadQuestions();
+    final size = await loadSize();
     if (!mounted) return;
     setState(() {
       imported = custom != null;
+      missing = shortages(all, size);
       counts = {
         for (final b in ['COMMON', ...branches])
           b: all.where((q) => q['branch'] == b).length
@@ -107,7 +141,54 @@ class _OrganiserState extends State<OrganiserScreen> {
     });
   }
 
+  Future<void> storeSize() async {
+    // Anything that is not a number is refused by the size check.
+    int read(TextEditingController c) => int.tryParse(c.text.trim()) ?? -1;
+    final size = QuizSize(
+        common: read(common), branch: read(branch), minutes: read(minutes));
+    if (size.problem != null) {
+      setState(() => sizeMessage = 'Not saved. ${size.problem}.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    await saveSize(size);
+    await refresh();
+    if (mounted) setState(() => sizeMessage = 'Quiz size saved');
+  }
+
+  Future<void> openQuestions() async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const QuestionsScreen()));
+    await refresh();
+  }
+
+  Future<void> useDemo() async {
+    if (imported &&
+        !await confirm(context, 'Use demo questions?',
+            'Your own questions on this phone will be deleted.', 'Delete')) {
+      return;
+    }
+    await saveBank(null);
+    await refresh();
+    if (mounted) setState(() => message = 'Using demo questions');
+  }
+
+  Widget sizeField(String label, TextEditingController c) => Expanded(
+        child: TextField(
+            controller: c,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: label)),
+      );
+
   Future<void> import() async {
+    if (imported &&
+        !await confirm(
+            context,
+            'Replace the questions?',
+            'The file will replace all your questions on this phone.',
+            'Choose file')) {
+      return;
+    }
     String result;
     try {
       final text = await pickFile();
@@ -140,7 +221,7 @@ class _OrganiserState extends State<OrganiserScreen> {
           Panel(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(imported ? 'Imported question set' : 'Demo question set',
+              Text(imported ? 'Your questions' : 'Demo questions',
                   style: const TextStyle(
                       fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 10),
@@ -152,6 +233,48 @@ class _OrganiserState extends State<OrganiserScreen> {
                     Text('${e.value} questions'),
                   ]),
                 ),
+              if (missing.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text('Not enough questions:\n${missing.join('\n')}',
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.error)),
+                ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                    onPressed: openQuestions,
+                    icon: const Icon(Icons.edit_note),
+                    label: const Text('Add or edit questions')),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 16),
+          Panel(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Quiz size',
+                  style:
+                      TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 14),
+              Row(children: [
+                sizeField('Common', common),
+                const SizedBox(width: 10),
+                sizeField('Branch', branch),
+                const SizedBox(width: 10),
+                sizeField('Minutes', minutes),
+              ]),
+              if (sizeMessage != null)
+                Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text(sizeMessage!)),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                    onPressed: storeSize, child: const Text('Save quiz size')),
+              ),
             ]),
           ),
           const SizedBox(height: 16),
@@ -192,11 +315,7 @@ class _OrganiserState extends State<OrganiserScreen> {
               label: const Text('Import questions (CSV)')),
           const SizedBox(height: 10),
           OutlinedButton(
-              onPressed: () async {
-                await saveBank(null);
-                await refresh();
-                if (mounted) setState(() => message = 'Using demo questions');
-              },
+              onPressed: useDemo,
               child: const Text('Use demo questions')),
           const SizedBox(height: 10),
           OutlinedButton(

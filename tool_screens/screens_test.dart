@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:placement_pathfinder/main.dart';
 import 'package:placement_pathfinder/organiser.dart';
+import 'package:placement_pathfinder/questions.dart';
 import 'package:placement_pathfinder/quiz.dart';
 import 'package:placement_pathfinder/results.dart';
 import 'package:placement_pathfinder/screens.dart';
@@ -31,6 +32,8 @@ void main() {
         name: 'Asha', regNo: '21ME007', branch: 'MECH', paper: paper),
     'thankyou': const ThankYouScreen(),
     'organiser': const OrganiserScreen(),
+    'questions': const QuestionsScreen(),
+    'editor': const QuestionEditor(branch: 'CSE'),
     'result': ResultScreen(
         result: Result(
             attemptId: 'x',

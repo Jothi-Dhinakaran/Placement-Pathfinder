@@ -109,6 +109,14 @@ class MainActivity : FlutterActivity() {
                     "loadBank" -> result.success(
                         getPreferences(Context.MODE_PRIVATE).getString("bank", null)
                     )
+                    "saveSize" -> {
+                        getPreferences(Context.MODE_PRIVATE).edit()
+                            .putString("size", call.arguments as String).commit()
+                        result.success(null)
+                    }
+                    "loadSize" -> result.success(
+                        getPreferences(Context.MODE_PRIVATE).getString("size", null)
+                    )
                     "saveLink" -> {
                         getPreferences(Context.MODE_PRIVATE).edit()
                             .putString("link", call.arguments as String).commit()

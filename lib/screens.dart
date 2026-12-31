@@ -56,8 +56,18 @@ class _DetailsState extends State<DetailsScreen> {
     });
     var state = await deviceState();
     if (state.problems.isEmpty) {
-      final json = await loadBank();
-      final paper = buildPaper(json, branch, regNo.text);
+      final size = await loadSize();
+      final missing = shortages(await loadQuestions(), size,
+          groups: ['COMMON', branch]);
+      if (missing.isNotEmpty) {
+        if (!mounted) return;
+        setState(() {
+          starting = false;
+          error = 'The questions are not ready. Please call the organiser.';
+        });
+        return;
+      }
+      final paper = buildPaper(await loadBank(), branch, regNo.text, size);
       await pin();
       // Wait for the student to accept Android's pinning prompt.
       for (var i = 0; i < 60 && !state.pinned; i++) {
@@ -73,7 +83,8 @@ class _DetailsState extends State<DetailsScreen> {
                 name: name.text.trim(),
                 regNo: regNo.text.trim(),
                 branch: branch,
-                paper: paper)));
+                paper: paper,
+                minutes: size.minutes)));
         return;
       }
     }
@@ -176,10 +187,12 @@ class QuizScreen extends StatefulWidget {
       required this.name,
       required this.regNo,
       required this.branch,
-      required this.paper});
+      required this.paper,
+      this.minutes = quizMinutes});
 
   final String name, regNo, branch;
   final List<Question> paper;
+  final int minutes;
 
   @override
   State<QuizScreen> createState() => _QuizState();
@@ -188,7 +201,8 @@ class QuizScreen extends StatefulWidget {
 class _QuizState extends State<QuizScreen> {
   final answers = <int, int>{};
   int index = 0;
-  int remaining = durationMs;
+  late final int durationMs = widget.minutes * 60 * 1000;
+  late int remaining = durationMs;
   int strikes = 0;
   DeviceState? baseline;
   Timer? timer;

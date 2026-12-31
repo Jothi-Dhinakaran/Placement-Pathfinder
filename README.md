@@ -8,7 +8,7 @@ GitHub builds it on every push to `main`: **Actions → Build sample APK → lat
 ## Try it
 1. Airplane mode on, Wi-Fi and Bluetooth off, Circle to Search off.
 2. Enter name, register number and branch, tap **Start quiz**, accept screen pinning.
-3. The sample has 5 common + 3 branch questions, 5 minutes.
+3. The sample has 5 common + 3 branch questions, 5 minutes. The organiser can change this in the app.
 
 ## Collect results in a Google Sheet
 Step-by-step guide: [docs/results-link-setup.md](docs/results-link-setup.md).
@@ -21,13 +21,18 @@ The APK already has the Pathfinder Results link built in (see `.github/workflows
 
 The quiz itself stays offline. Afterwards the student turns the internet on, the **Send answers** button lights up, and they tap it. Anyone who extracts the link could post fake rows, so cross-check against the attendance list.
 
+## Add questions and set the quiz size in the app
+Long-press the top banner and enter the organiser PIN. **Add or edit questions** opens the question list for each branch. **Quiz size** sets the number of common and branch questions and the minutes. A student cannot start if there are too few questions for the chosen size.
+
+These changes stay on that phone, and uninstalling the app deletes them.
+
 ## Import questions in the app
-Long-press the top banner, enter the organiser PIN (default `2468`; set the `ORGANISER_PIN` repository secret to change it), then **Import questions (CSV)**. Use `data/questions.csv` as the template: at least 5 `COMMON` and 3 per branch. The file contains the answers, so import it on the phones yourself and delete the copy afterwards.
+Long-press the top banner, enter the organiser PIN (default `2468`; set the `ORGANISER_PIN` repository secret to change it), then **Import questions (CSV)**. Use `data/questions.csv` as the template. The organiser screen warns if there are too few for the quiz size. The file contains the answers, so import it on the phones yourself and delete the copy afterwards.
 
 After a result is sent the phone stays on the thank-you screen. Long-press it and use **Reset attempt on this phone**.
 
 ## Change questions
-Edit `data/questions.csv` (answer is A to D) and push. To check locally: `python3 tools/build_questions.py`. Counts and timing are in `lib/quiz.dart`.
+Edit `data/questions.csv` (answer is A to D) and push. To check locally: `python3 tools/build_questions.py`. Default counts and timing are in `lib/quiz.dart`.
 
 ## Run locally
 The `android/` folder is generated. Run the "Generate Android project" commands from `.github/workflows/apk.yml`, then `flutter run`.

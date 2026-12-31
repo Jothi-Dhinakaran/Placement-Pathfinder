@@ -2,7 +2,7 @@
 
 Offline Android quiz app (Flutter) for the aptitude round of "Placement Pathfinder", a mock placement event run by the Student Alumni Relationship Cell. Students from CSE, ECE, EEE, MECH and PROD use their own phones, with invigilators in the hall. The APK is shared directly, not through Google Play. Group discussion and interview rounds are out of scope.
 
-**Status (31 Dec 2026):** the demo is built and CI passes. It has not been confirmed on a real phone since the sheet link was added. The next step is a phone test, then a demo to the seniors.
+**Status (31 Dec 2026):** the demo is built and CI passes. The main flow (airplane mode, quiz, send, row in the sheet) was confirmed on one real phone. In-app question editing and quiz size were added after that and still need a phone test.
 
 ## Decisions already made
 
@@ -18,18 +18,19 @@ Offline Android quiz app (Flutter) for the aptitude round of "Placement Pathfind
 
 Details and device checks → pinning prompt → quiz → answers saved → Send answers → Thank you.
 
-Organiser screen: long-press the banner on the start or finish screen, or the Thank you screen, then enter the PIN (default `2468`). It imports a question CSV, sets the results link and resets the attempt.
+Organiser screen: long-press the banner on the start or finish screen, or the Thank you screen, then enter the PIN (default `2468`). It adds, edits or imports questions, sets the quiz size and results link, and resets the attempt. Questions and quiz size are saved on that phone only.
 
 ## Code map
 
 | Path | Purpose |
 | --- | --- |
 | `lib/main.dart` | Picks the first screen from the saved result |
-| `lib/quiz.dart` | Branch list, question counts, duration, strike limit, shuffling, scoring |
+| `lib/quiz.dart` | Branch list, `QuizSize` and its defaults, strike limit, shuffling, scoring |
 | `lib/guard.dart` | Reads phone state; pin and unpin |
 | `lib/screens.dart` | Details, quiz, result and thank-you screens |
-| `lib/organiser.dart` | PIN, CSV import, results link, reset |
-| `lib/bank.dart` | CSV parsing and validation; imported or demo questions |
+| `lib/organiser.dart` | PIN, CSV import, quiz size, results link, reset |
+| `lib/questions.dart` | Question list and editor |
+| `lib/bank.dart` | CSV parsing and validation; saved or demo questions; saved quiz size |
 | `lib/results.dart` | Result model, saving, results link, sending |
 | `lib/theme.dart` | Colours and shared widgets |
 | `android_overlay/MainActivity.kt` | Native side of the `pathfinder/guard` channel |
@@ -66,12 +67,13 @@ If `Result` fields change, update `FIELDS` in `tools/apps_script.gs`, paste it i
 ## If you change these, change both places
 
 - Branches: `lib/quiz.dart` and `tools/build_questions.py`
-- Question counts: `commonCount` and `branchCount` in `lib/quiz.dart`, `MIN_COMMON` and `MIN_BRANCH` in `tools/build_questions.py`
+- Default question counts: `commonCount` and `branchCount` in `lib/quiz.dart`, `MIN_COMMON` and `MIN_BRANCH` in `tools/build_questions.py`
 - Channel methods: the Dart callers and `MainActivity.kt`
 
 ## Known gaps
 
-- The demo is 5 common + 3 branch questions in 5 minutes. The plan is 20 + 10 in 30 minutes.
+- The default is 5 common + 3 branch questions in 5 minutes. The plan is 20 + 10 in 30 minutes.
+- Questions and quiz size changed in the app do not reach other phones, and uninstalling deletes them.
 - Questions and answers are readable inside the APK, and marks are calculated on the phone.
 - An attempt in progress is lost if the app closes, and the student can start again.
 - Nothing stops a student starting before the organiser's signal.
@@ -82,7 +84,7 @@ If `Result` fields change, update `FIELDS` in `tools/apps_script.gs`, paste it i
 
 ## Next steps
 
-1. Full run on a real phone: quiz, send, check the row in the **Results** tab. Then try unpinning, app switching, notifications and Circle to Search on several brands.
+1. Phone test of the question editor and quiz size. Then try unpinning, app switching, notifications and Circle to Search on several brands.
 2. Demo to the seniors.
 3. Make the repo private and set a new PIN with the `ORGANISER_PIN` repository secret.
 4. Set the real question counts, timing and questions.
