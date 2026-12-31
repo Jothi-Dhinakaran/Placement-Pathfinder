@@ -58,7 +58,12 @@ class MainActivity : FlutterActivity() {
         super.onPause()
     }
 
-    private fun isOn(name: String) = Settings.Global.getInt(contentResolver, name, 0) != 0
+    private fun setting(name: String) = Settings.Global.getInt(contentResolver, name, 0)
+
+    // Android keeps a non-zero value when airplane mode itself turned a radio off:
+    // Wi-Fi 3 and Bluetooth 2. Those count as off. Wi-Fi 2 is on during airplane mode.
+    private fun wifiOn() = setting(Settings.Global.WIFI_ON) in 1..2
+    private fun bluetoothOn() = setting(Settings.Global.BLUETOOTH_ON) == 1
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -69,9 +74,9 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "state" -> result.success(
                         mapOf(
-                            "airplane" to isOn(Settings.Global.AIRPLANE_MODE_ON),
-                            "wifi" to isOn(Settings.Global.WIFI_ON),
-                            "bluetooth" to isOn(Settings.Global.BLUETOOTH_ON),
+                            "airplane" to (setting(Settings.Global.AIRPLANE_MODE_ON) != 0),
+                            "wifi" to wifiOn(),
+                            "bluetooth" to bluetoothOn(),
                             "multiWindow" to isInMultiWindowMode,
                             "pinned" to pinned,
                             "focusLosses" to focusLosses,
